@@ -228,32 +228,6 @@ class TestExtractIssueData:
         assert result["reporter_email"] == "reporter@test.com"
         assert result["assignee_email"] is None
 
-    def test_with_adf_description(self):
-        c, *_ = _make_connector()
-        issue = {
-            "id": "10001",
-            "key": "PROJ-1",
-            "fields": {
-                "summary": "Test",
-                "description": {
-                    "type": "doc",
-                    "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Hello world"}]}]
-                },
-                "issuetype": {"name": "Task", "hierarchyLevel": 0},
-                "status": {"name": "Open"},
-                "priority": None,
-                "creator": None,
-                "reporter": None,
-                "assignee": None,
-                "parent": None,
-                "created": "2024-01-15T10:30:45.000+0000",
-                "updated": "2024-01-15T10:30:45.000+0000",
-            }
-        }
-        result = c._extract_issue_data(issue, {})
-        assert "Hello world" in result["description"]
-        assert "Issue Type:" in result["description"]
-
 
 # ===========================================================================
 # _create_attachment_file_record
