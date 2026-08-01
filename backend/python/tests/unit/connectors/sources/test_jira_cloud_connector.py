@@ -103,6 +103,7 @@ def _make_mock_deps():
     dep.get_record_by_issue_key = AsyncMock(return_value=None)
     dep.get_records_by_parent = AsyncMock(return_value=[])
     dep.delete_records_and_relations = AsyncMock()
+    dep.get_placeholder_records = AsyncMock(return_value=[])
     dep.initialize = AsyncMock()
 
     dsp = MagicMock()
@@ -1758,6 +1759,7 @@ class TestBuildIssueRecordsCoverage:
         existing = MagicMock()
         existing.id = "rec-1"
         existing.version = 1
+        existing.is_placeholder = False
         existing.source_updated_at = 1700000000000  # Different from issue updated
 
         connector.data_entities_processor.get_record_by_external_id = AsyncMock(
@@ -1782,6 +1784,7 @@ class TestBuildIssueRecordsCoverage:
         existing = MagicMock()
         existing.id = "rec-1"
         existing.version = 1
+        existing.is_placeholder = False
         existing.source_updated_at = ts
 
         connector.data_entities_processor.get_record_by_external_id = AsyncMock(
