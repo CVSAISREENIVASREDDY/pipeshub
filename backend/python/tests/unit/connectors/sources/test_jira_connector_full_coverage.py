@@ -1758,7 +1758,7 @@ class TestFetchProjectPermissionScheme:
         connector._get_fresh_datasource = AsyncMock(return_value=mock_ds)
 
         # A transient (non-401/403) failure returns None -> caller skips the project and
-        # preserves its existing ACL, rather than wiping it to an empty list.
+        # caller then syncs the RecordGroup with an empty ACL.
         permissions = await connector._fetch_project_permission_scheme("PROJ")
         assert permissions is None
 
@@ -1823,7 +1823,9 @@ class TestFindAttachmentRecordById:
     async def test_finds_record(self):
         connector = _make_connector()
         mock_record = MagicMock()
-        connector.data_entities_processor.get_record_by_external_id = AsyncMock(return_value=mock_record)
+        connector.data_entities_processor.get_record_by_external_id = AsyncMock(
+            return_value=mock_record
+        )
 
         result = await connector._find_attachment_record_by_id("100")
         assert result == mock_record

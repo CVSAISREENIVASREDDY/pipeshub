@@ -497,7 +497,6 @@ class TestHandleAttachmentDeletionsFromChangelog:
         mock_record.external_record_id = "att_555"
         mock_record.record_name = "deleted.pdf"
         c.data_entities_processor.get_record_by_external_id = AsyncMock(return_value=mock_record)
-        c.data_entities_processor.delete_records_and_relations = AsyncMock()
 
         issue = {
             "id": "10001",
