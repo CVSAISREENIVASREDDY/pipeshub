@@ -1829,7 +1829,6 @@ class TestChangelogDeletionErrorIsolation:
     async def test_malformed_changelog_returns_ids_found_so_far(self):
         # A changelog that blows up mid-parse must not abort the issue's whole record build.
         connector = _make_connector()
-        tx = AsyncMock()
 
         class Exploding(dict):
             def get(self, key, default=None):
@@ -1840,7 +1839,7 @@ class TestChangelogDeletionErrorIsolation:
         issue = {"id": "10001", "key": "PROJ-1", "fields": {"attachment": []},
                  "changelog": Exploding({"histories": []})}
 
-        result = await connector._handle_attachment_deletions_from_changelog(issue, tx)
+        result = await connector._handle_attachment_deletions_from_changelog(issue)
 
         assert result == []
 
