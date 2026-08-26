@@ -1535,6 +1535,29 @@ class DataSourceEntitiesProcessor:
             {"payloads": [event_payload]} if event_payload else None
         )
 
+    async def _finalize_recursive_delete(
+        self, result: dict | None, connector_id: str
+    ) -> dict:
+        if (result or {}).get("successfully_deleted"):
+            # Before publishing: the transaction has committed, so the records are
+            # already gone, and _publish_delete_events can fail. Invalidating
+            # afterwards would leave the cache serving deleted records until the
+            # TTL expired whenever publication threw. A concurrent read that
+            # repopulates between these two lines reads post-delete state, so
+            # moving this earlier cannot cache anything stale.
+            #
+            # No-ops unless connector_id is a KB; connectors invalidate on sync
+            # completion instead, so a mid-sync delete does not thrash the cache.
+            await notify_kb_records_changed(connector_id)
+        unpublished_record_ids = await self._publish_delete_events(
+            (result or {}).get("eventData")
+        )
+        if unpublished_record_ids:
+            result = dict(result or {})
+            result["vectorCleanupPending"] = True
+            result["vectorCleanupFailedRecordIds"] = unpublished_record_ids
+        return result
+
     @retry_on_deadlock()
     async def on_records_deleted_cascade(
         self,
@@ -1561,8 +1584,7 @@ class DataSourceEntitiesProcessor:
             result = await tx_store.delete_records_recursive(
                 record_ids, connector_id, cascade_children=True,
             )
-        await self._publish_delete_events((result or {}).get("eventData"))
-        return result
+        return await self._finalize_recursive_delete(result, connector_id)
 
     @retry_on_deadlock()
     async def on_records_deleted_with_attachments(
@@ -1590,23 +1612,7 @@ class DataSourceEntitiesProcessor:
             result = await tx_store.delete_records_recursive(
                 record_ids, connector_id, cascade_children=False,
             )
-        if (result or {}).get("successfully_deleted"):
-            # Before publishing: the transaction has committed, so the records are
-            # already gone, and _publish_delete_events can fail. Invalidating
-            # afterwards would leave the cache serving deleted records until the
-            # TTL expired whenever publication threw. A concurrent read that
-            # repopulates between these two lines reads post-delete state, so
-            # moving this earlier cannot cache anything stale.
-            #
-            # No-ops unless connector_id is a KB; connectors invalidate on sync
-            # completion instead, so a mid-sync delete does not thrash the cache.
-            await notify_kb_records_changed(connector_id)
-        unpublished_record_ids = await self._publish_delete_events((result or {}).get("eventData"))
-        if unpublished_record_ids:
-            result = dict(result or {})
-            result["vectorCleanupPending"] = True
-            result["vectorCleanupFailedRecordIds"] = unpublished_record_ids
-        return result
+        return await self._finalize_recursive_delete(result, connector_id)
 
 
     @staticmethod

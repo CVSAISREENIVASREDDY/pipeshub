@@ -65,6 +65,7 @@ def _make_mock_deps():
     ])
     data_entities_processor.get_all_app_users = AsyncMock(return_value=[])
     data_entities_processor.get_placeholder_records = AsyncMock(return_value=[])
+    data_entities_processor.get_record_by_issue_key = AsyncMock(return_value=None)
 
     data_store_provider = MagicMock()
     mock_tx_store = AsyncMock()
@@ -415,7 +416,7 @@ class TestDeletionHandling:
         mock_ds.get_issue = AsyncMock(return_value=_make_mock_response(status=404))
 
         with patch.object(connector, "_get_fresh_datasource", new_callable=AsyncMock, return_value=mock_ds):
-            tx.get_record_by_issue_key = AsyncMock(return_value=None)
+            dep.get_record_by_issue_key = AsyncMock(return_value=None)
             await connector._handle_deleted_issue("PROJ-1")
             # Should not crash, just log warning
 
@@ -446,7 +447,7 @@ class TestDeletionHandling:
         issue_record = MagicMock()
         issue_record.id = "internal-1"
         issue_record.external_record_id = "ext-1"
-        tx.get_record_by_issue_key = AsyncMock(return_value=issue_record)
+        dep.get_record_by_issue_key = AsyncMock(return_value=issue_record)
 
         with patch.object(connector, "_get_fresh_datasource", new_callable=AsyncMock, return_value=mock_ds):
             await connector._handle_deleted_issue("PROJ-1")
@@ -468,7 +469,7 @@ class TestDeletionHandling:
         mock_ds = MagicMock()
         mock_ds.get_issue = AsyncMock(return_value=_make_mock_response(404))
 
-        tx.get_record_by_issue_key = AsyncMock(return_value=None)
+        dep.get_record_by_issue_key = AsyncMock(return_value=None)
 
         with patch.object(connector, "_get_fresh_datasource", new_callable=AsyncMock, return_value=mock_ds):
             await connector._handle_deleted_issue("PROJ-2")

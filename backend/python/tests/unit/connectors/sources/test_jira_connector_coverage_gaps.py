@@ -33,6 +33,7 @@ def _make_cloud_connector() -> JiraConnector:
     dep.get_all_active_users = AsyncMock(return_value=[])
     dep.get_all_app_users = AsyncMock(return_value=[])
     dep.get_user_by_user_id = AsyncMock(return_value=None)
+    dep.get_record_by_issue_key = AsyncMock(return_value=None)
     dsp = MagicMock()
     cs = MagicMock()
     cs.get_config = AsyncMock()
@@ -147,14 +148,12 @@ class TestCloudHandleDeletedIssueGaps:
         # catches it per-issue (see the caller) rather than aborting the whole run. Confirm the
         # error propagates rather than being silently swallowed.
         connector = _make_cloud_connector()
-        # Confirm-GET returns 404 (issue really gone) so we reach the DB transaction — which then
-        # fails; the point of this test is that the tx failure propagates rather than being swallowed.
+        # Confirm-GET returns 404 (issue really gone) so we reach the DB lookup — which then
+        # fails; the point of this test is that the failure propagates rather than being swallowed.
         connector._get_issue_with_retry = AsyncMock(return_value=MagicMock(status=404))
-        connector.data_store_provider.transaction = MagicMock()
-        connector.data_store_provider.transaction.return_value.__aenter__ = AsyncMock(
+        connector.data_entities_processor.get_record_by_issue_key = AsyncMock(
             side_effect=RuntimeError("tx failed"),
         )
-        connector.data_store_provider.transaction.return_value.__aexit__ = AsyncMock(return_value=None)
 
         with pytest.raises(RuntimeError, match="tx failed"):
             await connector._handle_deleted_issue("PROJ-1")
