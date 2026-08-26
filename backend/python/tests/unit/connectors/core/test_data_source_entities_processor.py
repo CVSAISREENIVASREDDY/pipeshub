@@ -5001,11 +5001,13 @@ class TestOnRecordsDeletedCascade:
         assert proc.messaging_producer.send_message.await_count == 2
 
 
-class TestOnRecordsDeletedWithAttachments:
+class TestOnRecordsDeletedCascadeAttachmentOnly:
+    """Tests for on_records_deleted_cascade with cascade_children=False."""
+
     @pytest.mark.asyncio
     async def test_empty_list(self):
         proc = _make_processor()
-        result = await proc.on_records_deleted_with_attachments([], "conn-123")
+        result = await proc.on_records_deleted_cascade([], "conn-123", cascade_children=False)
         assert result["success"] is True
         assert result["total_requested"] == 0
         proc.data_store_provider.transaction.assert_not_called()
@@ -5022,7 +5024,7 @@ class TestOnRecordsDeletedWithAttachments:
         )
         proc.data_store_provider.transaction.return_value = _make_ctx(tx_store)
 
-        await proc.on_records_deleted_with_attachments(["r1"], "conn-123")
+        await proc.on_records_deleted_cascade(["r1"], "conn-123", cascade_children=False)
 
         tx_store.delete_records_recursive.assert_awaited_once_with(
             ["r1"], "conn-123", cascade_children=False,
@@ -5037,7 +5039,7 @@ class TestOnRecordsDeletedWithAttachments:
         tx_store.delete_records_recursive = AsyncMock(return_value={"success": True})
         proc.data_store_provider.transaction.return_value = _make_ctx(tx_store)
 
-        await proc.on_records_deleted_with_attachments(["r1"], "conn-123")
+        await proc.on_records_deleted_cascade(["r1"], "conn-123", cascade_children=False)
         proc.messaging_producer.send_message.assert_not_awaited()
 
 

@@ -89,7 +89,7 @@ def _make_mock_deps():
         "success": True, "deleted_records": [], "failed_records": [],
         "total_requested": 0, "successfully_deleted": 0, "failed_count": 0,
     })
-    dep.on_records_deleted_with_attachments = AsyncMock(return_value={
+    dep.on_records_deleted_cascade = AsyncMock(return_value={
         "success": True, "deleted_records": [], "failed_records": [],
         "total_requested": 0, "successfully_deleted": 0, "failed_count": 0,
     })
@@ -839,8 +839,8 @@ class TestHandleDeletedIssueCoverage:
         connector.data_entities_processor.get_record_by_issue_key = AsyncMock(return_value=mock_record)
 
         await connector._handle_deleted_issue("PROJ-1")
-        connector.data_entities_processor.on_records_deleted_with_attachments.assert_awaited_once_with(
-            ["rec-1"], connector.connector_id,
+        connector.data_entities_processor.on_records_deleted_cascade.assert_awaited_once_with(
+            ["rec-1"], connector.connector_id, cascade_children=False,
         )
 
     @pytest.mark.asyncio
@@ -874,7 +874,7 @@ class TestHandleDeletedIssueCoverage:
 
         with pytest.raises(Exception, match="timeout"):
             await connector._handle_deleted_issue("PROJ-1")
-        connector.data_entities_processor.on_records_deleted_with_attachments.assert_not_awaited()
+        connector.data_entities_processor.on_records_deleted_cascade.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_issue_get_non_ok_status_raises_no_delete(self):
@@ -886,7 +886,7 @@ class TestHandleDeletedIssueCoverage:
 
         with pytest.raises(Exception, match="unconfirmed"):
             await connector._handle_deleted_issue("PROJ-1")
-        connector.data_entities_processor.on_records_deleted_with_attachments.assert_not_awaited()
+        connector.data_entities_processor.on_records_deleted_cascade.assert_not_awaited()
 
 
 # ===========================================================================

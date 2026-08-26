@@ -1163,7 +1163,7 @@ class JiraConnector(BaseConnector):
         needed. Levels that are not deleted (an epic's stories, a story's tasks)
         never appear in the audit and are correctly left untouched.
 
-        Uses ``on_records_deleted_with_attachments`` so only ATTACHMENT edges are
+        Uses ``on_records_deleted_cascade(cascade_children=False)`` so only ATTACHMENT edges are
         traversed — the issue's FILE records are deleted together with it, but
         child tickets (stories under an epic, subtasks under a story) are not
         touched. Their PARENT_CHILD edges are swept by the edge cleanup, so the
@@ -1196,8 +1196,8 @@ class JiraConnector(BaseConnector):
                 f"external ID {issue_record.external_record_id}"
             )
 
-            result = await self.data_entities_processor.on_records_deleted_with_attachments(
-                [issue_record.id], self.connector_id,
+            result = await self.data_entities_processor.on_records_deleted_cascade(
+                [issue_record.id], self.connector_id, cascade_children=False,
             )
 
             # successfully_deleted counts only root IDs; deleted_records includes attachments.
@@ -2952,8 +2952,8 @@ class JiraConnector(BaseConnector):
             # Attachment-only delete is safe: FILE records have no outgoing
             # PARENT_CHILD or ATTACHMENT edges, so only the files themselves are deleted.
             if delete_ids:
-                await self.data_entities_processor.on_records_deleted_with_attachments(
-                    delete_ids, self.connector_id,
+                await self.data_entities_processor.on_records_deleted_cascade(
+                    delete_ids, self.connector_id, cascade_children=False,
                 )
 
             self.logger.debug(f"📦 Fetched batch {page_count}: {len(batch_issues)} issues -> {len(records_batch)} records (last updated: {last_issue_updated})")

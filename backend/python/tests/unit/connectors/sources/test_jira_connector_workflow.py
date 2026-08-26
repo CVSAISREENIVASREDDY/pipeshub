@@ -55,7 +55,7 @@ def _make_mock_deps():
     data_entities_processor.on_new_records = AsyncMock()
     data_entities_processor.on_new_record_groups = AsyncMock()
     data_entities_processor.on_record_deleted = AsyncMock()
-    data_entities_processor.on_records_deleted_with_attachments = AsyncMock(return_value={
+    data_entities_processor.on_records_deleted_cascade = AsyncMock(return_value={
         "success": True, "deleted_records": [], "failed_records": [],
         "total_requested": 0, "successfully_deleted": 0, "failed_count": 0,
     })
@@ -436,7 +436,7 @@ class TestDeletionHandling:
     async def test_handle_deleted_issue_cascade_deletes(self):
         connector, dep, dsp, cs, tx = _make_connector()
         connector.data_source = MagicMock()
-        dep.on_records_deleted_with_attachments = AsyncMock(return_value={
+        dep.on_records_deleted_cascade = AsyncMock(return_value={
             "success": True, "deleted_records": [], "failed_records": [],
             "total_requested": 1, "successfully_deleted": 3, "failed_count": 0,
         })
@@ -454,8 +454,8 @@ class TestDeletionHandling:
 
         # Attachment-only delete: traverses ATTACHMENT edges (deleting the issue's
         # own files) but leaves PARENT_CHILD children alive.
-        dep.on_records_deleted_with_attachments.assert_called_once_with(
-            ["internal-1"], connector.connector_id,
+        dep.on_records_deleted_cascade.assert_called_once_with(
+            ["internal-1"], connector.connector_id, cascade_children=False,
         )
 
     @pytest.mark.asyncio
@@ -464,7 +464,7 @@ class TestDeletionHandling:
         # attachment cascade is triggered at all when the record is missing.
         connector, dep, dsp, cs, tx = _make_connector()
         connector.data_source = MagicMock()
-        dep.on_records_deleted_with_attachments = AsyncMock()
+        dep.on_records_deleted_cascade = AsyncMock()
 
         mock_ds = MagicMock()
         mock_ds.get_issue = AsyncMock(return_value=_make_mock_response(404))
@@ -474,7 +474,7 @@ class TestDeletionHandling:
         with patch.object(connector, "_get_fresh_datasource", new_callable=AsyncMock, return_value=mock_ds):
             await connector._handle_deleted_issue("PROJ-2")
 
-        dep.on_records_deleted_with_attachments.assert_not_awaited()
+        dep.on_records_deleted_cascade.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_detect_and_handle_deletions(self):
