@@ -1537,7 +1537,8 @@ class DataSourceEntitiesProcessor:
 
     @retry_on_deadlock()
     async def on_records_deleted_cascade(
-        self, record_ids: list[str], connector_id: str
+        self, record_ids: list[str], connector_id: str,
+        cascade_children: bool = True,
     ) -> dict:
         """Recursively delete records — the single delete path for files, folders and
         multi-record deletes, generic across KB and connectors.
@@ -1548,6 +1549,9 @@ class DataSourceEntitiesProcessor:
         ``connectorId == connector_id`` (kb_id for a KB). Returns the provider result
         (counts, deleted/failed) for the HTTP response and publishes one deleteRecord event
         per deleted record that has a virtualRecordId (Qdrant cleanup).
+
+        When *cascade_children* is False, only ATTACHMENT edges are traversed —
+        PARENT_CHILD children (e.g. stories under a deleted epic) are left intact.
         """
         if not record_ids:
             return {
@@ -1559,7 +1563,9 @@ class DataSourceEntitiesProcessor:
                 "failed_count": 0,
             }
         async with self.data_store_provider.transaction() as tx_store:
-            result = await tx_store.delete_records_recursive(record_ids, connector_id)
+            result = await tx_store.delete_records_recursive(
+                record_ids, connector_id, cascade_children=cascade_children,
+            )
         if (result or {}).get("successfully_deleted"):
             # Before publishing: the transaction has committed, so the records are
             # already gone, and _publish_delete_events can fail. Invalidating

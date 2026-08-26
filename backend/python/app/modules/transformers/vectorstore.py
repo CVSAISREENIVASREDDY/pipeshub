@@ -507,12 +507,7 @@ class VectorStore(Transformer):
         if summary_doc is None:
             return
 
-        # The enrich phase can reach here without the index phase having built
-        # the model on this instance — vector-store indexing skipped, or
-        # enrichment deferred and resumed elsewhere. Without this
-        # self.dense_embeddings is still None and the first use surfaces as an
-        # AttributeError far from its cause, after the delete below has already
-        # dropped the old summary block.
+        # Reconciliation may skip index_documents(); still need an embedder here.
         if self.dense_embeddings is None:
             try:
                 await self.get_embedding_model_instance()
